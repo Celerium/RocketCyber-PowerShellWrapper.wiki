@@ -1,59 +1,75 @@
 # What are filters and parameters?
 
-When you run a command like `Get-DattoDevice`, you might want to see devices in all Datto accounts, or you might just want to get details about a specific event. In order to do that, you need to either filter your search or add parameters that tells the Datto's API what data to give you.
+When you run a command like `Get-RocketCyberEvents`, you might want to see events in a RocketCyber account, or you might just want to get details about a specific event. In order to do that, you need to either filter your search or add parameters that tells the RocketCyber's API what data to give you.
 
-Sticking with `Get-DattoDevice`, the following parameters are supported:
+Sticking with `Get-RocketCyberEvents`, the following parameters are supported:
 > *Formatted to help with reading*
-
 ```posh
-    Get-DattoDevice [-showHiddenDevices <String>] [-showChildResellerDevices <String>] [-page <Int64>] [-pageSize <Int32>] [<CommonParameters>]
-
-    Get-DattoDevice -serialNumber <String> [<CommonParameters>]
+    Get-RocketCyberEvents   -id <Int64> [-startDate <DateTime>] [-endDate <DateTime>]
+                            [-filterBy <String>] [-filterValue<String>]
+                            [-sortBy <String>] [-orderBy <String>]
+                            [-pageNumber <Int64>] [-pageSize <Int32>] [<CommonParameters>]
 ```
-
 <details>
 <summary>Example Response Body:</summary>
-
 ```json
         {
-        "pagination": {
-            "page": 0,
-            "perPage": 0,
-            "totalPages": 0,
-            "count": 0
-        },
-        "items": [
-            {
-                "serialNumber": "string",
-                "name": "string",
-                "model": "string",
-                "lastSeenDate": "string",
-                "clientCompanyName": "string",
-                "hidden": true,
-                "servicePlan": "string",
-                "registrationDate": "string",
-                "servicePeriod": "string",
-                "warrantyExpire": "string",
-                "localStorageUsed": {
-                    "size": 0,
-                    "units": "string"
+            "totalCount": 1,
+            "currentPage": 1,
+            "totalPages": 1,
+            "dataCount": 1,
+            "data": [
+                {
+                "app_id": 1,
+                "device_id": null,
+                "verdict": 3,
+                "detection_date": "2001-12-12T22:52:59.000Z",
+                "value": "Ohio, US",
+                "value_type": "SignInLocation",
+                "details": {
+                    "type": "signin",
+                    "source": "source",
+                    "msgraph": {
+                    "correlationId": "id1234"
+                    },
+                    "priority": 1,
+                    "attributes": {
+                    "user": {
+                        "name": "John Doe",
+                        "loginAttempt": "Failure",
+                        "principalName": "jdhardee@example.com"
+                    },
+                    "location": {
+                        "city": "London",
+                        "state": "Ohio",
+                        "source": "",
+                        "latitude": 4.91006,
+                        "longitude": 111.0802,
+                        "ip_address": "192.168.0.254",
+                        "threatsFound": [],
+                        "countryOrRegion": "US"
+                    },
+                    "device_detail": {
+                        "browser": "",
+                        "appDisplayName": "Office 365 Exchange Online",
+                        "operatingSystem": ""
+                    },
+                    "threat_detail": {
+                        "riskState": "none",
+                        "detections": 0,
+                        "riskDetail": "none",
+                        "riskLevelAggregated": "none",
+                        "riskLevelDuringSignIn": "none",
+                        "conditionalAccessStatus": "notApplied",
+                        "appliedConditionalAccessPolicies": []
+                    }
+                    }
                 },
-                "localStorageAvailable": {
-                    "size": 0,
-                    "units": "string"
-                },
-                "offsiteStorageUsed": {
-                    "size": 0,
-                    "units": "string"
-                },
-                "internalIP": "string",
-                "activeTickets": 0,
-                "resellerCompanyName": "string",
-                "agentCount": 0,
-                "shareCount": 0,
-                "alertCount": 5,
-                "uptime": 0,
-                "remoteWebUrl": "string"
+                "created_at": "2001-12-12T23:05:46.508Z",
+                "updated_at": "2001-12-12T23:05:46.508Z",
+                "customer_id": 123456,
+                "account_path": "1234.5678",
+                "incident_id": 654321
                 }
             ]
         }
@@ -62,74 +78,70 @@ Sticking with `Get-DattoDevice`, the following parameters are supported:
 </details>
 <br>
 
-As an example let's say we would like to find certain Datto devices with the following requirements:
-
-  1. I only want to get a Datto device whose serialNumber is 12345
+As an example let's say we would like to find certain RocketCyber events with the following requirements:
+  1. I only want to get events whose incidentId is 3
+  2. Any returned data should be sorted by detectionDate and returned in ascending order
 
 To accomplish this request you would run the following command:
 
 > See the *Example Response Body* above for example fields.
-
 ```posh
-Get-DattoDevice -serialNumber 12345
+Get-RocketCyberEvents -filterBy incidentId -filterValue 1 -sortBy detectionDate -orderBy asc
 ```
+This command will return the first 1000 events whose incidentId is 3 and the data that is returned will be sorted by detectionDate in ascending order.
 
-This command will a single Datto BCDR with the  serialNumber of 12345
 
-<br>
-
-As another example let's say we would like to find all Datto devices with the following requirements:
-
-  1. I want to get all Datto BCDR devices, but not any hidden Datto devices and I only want to see the first 10 results
-
-To accomplish this request you would run the following command:
-
-```posh
-Get-DattoDevice -showHiddenDevices 0 -page 1 -pageSize 10
-```
-
-This command will show any registered Datto BCDR devices that are not hidden and will only show the first 10 results.
 
 ---
-
 ## Parameter Breakdown
 
 Now let's break down each parameter from the command above in detail:
 > See the *Example Response Body* above for example fields.
+  - `-filterBy`
+    - This parameter lets you define what field you would like to filter by.
+    - There are multiple options to select what to filter by.
+      - appId
+      - deviceId
+      - incidentId
+      - verdict
+    - If you do not define this parameter then `nothing` is used
+  - `-filterValue`
+    - This parameter lets you filter by a specific value that may be in the filterBy parameter.
+    - If you do not define this parameter then `nothing` is used
 
-- `-serialNumber 12345`
-    - Defines the device's serial number
-    - The parameter is mandatory if you want to get a specific device.
+  - `-sortBy`
+    - This parameter lets you define what field you would like to sort by.
+    - There are multiple options to select what to sort by.
+      - appId
+      - deviceId
+      - incidentId
+      - verdict
+      - detectionDate
+      - createdDate
+    - If you do not define this parameter then `detectionDate` is used
+  - `-orderBy`
+    - This parameter lets you order the returned data by either an ascending or descending order.
+    - There are multiple options to select what to order by.
+      - asc
+      - desc
+    - If you do not define this parameter then `desc` is used
 
-- `-showHiddenDevices 0`
-    - Whether hidden devices should be included in your results
-    - Acceptable values are:
-        - '0', '1'
-    - By default '1' is returned by the API which shows hidden devices.
-
-- `-page 1`
-    - Defines the page number to return.
-    - The default value is 1
-
-- `-pageSize 10`
-    - Defines the amount of items to return with each page.
-    - The default value is 100
 
 
 # What parameters are supported?
 
 You can find the parameters that any command offers by utilizing PowerShell's built-in `Get-Help <function name>` cmdlet.
-- Each function also includes detailed help comments as well as command & JSON body examples.
-- For a list of commands available with this module, run `Get-Commands -module DattoAPI`.
+  - Each function also includes detailed help comments as well as command & JSON body examples.
+  - For a list of commands available with this module, run `Get-Commands -module RocketCyberAPI`.
 
 
 ```posh
-Get-Help Get-DattoDevice
-Get-Help Get-DattoDevice -Full
+Get-Help Get-RocketCyberEvents
+Get-Help Get-RocketCyberEvents -Full
 ```
 
 ---
 
-For the most part, all parameters that are listed in Datto's API documentation are respected. There were some modifications to parameter names to help provided a better user experience but for the most part, this PowerShell wrapper and its parameters are as close to a 1:1 match as I could get it.
+For the most part, all parameters that are listed in RocketCyber's API documentation are respected. There were some modifications to parameter names to help provided a better user experience but for the most part, this PowerShell wrapper and its parameters are as close to a 1:1 match as I could get it.
 <br><br>
- For more info on what these parameters are, check [here](https://portal.dattobackup.com/integrations/xml) *[ Requires a login ]*.
+ For more info on what these parameters are, check out https://api-doc.rocketcyber.com
